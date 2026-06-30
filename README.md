@@ -116,13 +116,3 @@ Requires **Node.js ≥ 18**.
 
 ---
 
-## Deployment
-
-Deploy the `dist/` folder to any static host (Vercel, Netlify, Cloudflare Pages, GitHub Pages).
-
-For Vercel:
-```bash
-npx vercel --prod
-```
-
-Deployment link: _[Add your deployment URL here after deploying]_
