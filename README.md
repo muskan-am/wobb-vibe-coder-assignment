@@ -1,80 +1,128 @@
-# Wobb Frontend Assignment
+# InfluencerSearch
 
-A starter influencer search application built with **React**, **TypeScript**, **Vite**, and **Tailwind CSS**. This project is intentionally left in a rough-but-working state for candidates to improve.
+A modern influencer discovery dashboard built with React 19, TypeScript, Vite, and Tailwind CSS v4.
 
-## Getting Started
+---
+
+## Features
+
+- **Multi-platform search** — Browse top creators on Instagram, YouTube, and TikTok
+- **Real-time filtering** — Case-insensitive search across username and full name
+- **Profile detail page** — Engagement stats, follower counts, platform links
+- **Add to List** — Save influencers to a persistent sidebar list
+  - Duplicate prevention
+  - Remove individual entries or clear all
+  - Persisted in `localStorage` via Zustand persist middleware (survives page refresh)
+- **Responsive layout** — Works on mobile, tablet, and desktop
+- **Accessible** — ARIA roles, keyboard navigation, focus rings
+- **Loading skeletons** and empty state illustrations
+
+---
+
+## Changes Made
+
+### Bugs Fixed
+
+| Bug | Location | Fix |
+|-----|----------|-----|
+| Case-sensitive username search | `dataHelpers.ts` | Added `.toLowerCase()` on both sides |
+| Duplicate `formatFollowers` function | `ProfileCard`, `ProfileDetailPage` | Deleted local copies; use shared `formatCount` from `formatters.ts` |
+| Engagement rate off by 100× | `ProfileDetailPage` | Was `rate * 10000`; fixed to `rate * 100` via `formatEngagementRate` |
+| Stale closure on `clickCount` | `SearchPage` | Removed entirely — was unused debug state causing unnecessary re-renders |
+| `react-beautiful-dnd` peer conflict | `package.json` | Removed unused package (was blocking npm installs on React 19) |
+| YouTube profiles missing `username` | `UserProfileSummary` type | Made `username` optional; added `resolveUsername()` utility |
+| Inline `data-search` attribute | `ProfileCard` | Removed — pointless DOM attribute |
+| `SearchBar` component unused | Entire project | Now used properly in `SearchPage` |
+
+### Architecture
+
+- **Zustand store** (`src/store/useListStore.ts`) — Single global store for `list[]` and `drawerOpen` state, replaces any Context usage. Persists `list` to localStorage via `persist` middleware.
+- **`resolveUsername()`** — Centralized helper that returns `username ?? handle ?? custom_name` for YouTube profiles that lack a `username` field.
+- **Renamed `formatFollowers` → `formatCount`** — More semantically accurate, also used for view counts, comments, etc.
+
+### UI Redesign
+
+- Full SaaS dashboard aesthetic using Tailwind utility classes
+- Hero gradient banner with decorative blobs
+- Platform filter pills with icons (SVG inline, no icon library needed)
+- Profile cards with hover lift effect, platform badge overlay, and progressive "Add" button reveal
+- Sticky navbar with badge counter on "My List" button
+- Side drawer with slide-in animation for the saved list
+- Skeleton loading cards
+- Empty states with illustrated icons and helpful copy
+- Profile detail page with stat grid cards
+
+### Performance
+
+- `useMemo` for `extractProfiles` and `filterProfiles` — prevents re-running on every keystroke if platform hasn't changed
+- `useCallback` on all event handlers passed as props
+- `React.memo` on `ProfileCard`, `ProfileList`, `PlatformFilter`, `SearchBar`, `VerifiedBadge`, `MyListDrawer`
+- Avatar `loading="lazy"` for below-fold images
+
+---
+
+## Libraries Added
+
+| Package | Version | Purpose |
+|---------|---------|---------|
+| `zustand` | ^5.0.6 | Global state management with persist middleware |
+
+### Libraries Removed
+
+| Package | Reason |
+|---------|--------|
+| `react-beautiful-dnd` | Was never used and caused peer dependency conflict with React 19 |
+
+---
+
+## Trade-offs
+
+- **No real API** — All data comes from static JSON files in `src/assets/data/`. A real implementation would replace `dataHelpers.ts` with API calls (e.g. using React Query).
+- **Profile detail only for 6 users** — Only the profiles with matching JSON files in `/profiles` return data; others show a "not found" state. This matches the original design.
+- **No drag-and-drop reorder** — `react-beautiful-dnd` was removed due to React 19 incompatibility and was never implemented. Could be replaced with `@dnd-kit/core` in the future.
+- **Tailwind v4** — Uses the new Vite plugin approach (`@import "tailwindcss"` in CSS). No `tailwind.config.js` needed but some older ecosystem tooling may not support it.
+
+---
+
+## Future Improvements
+
+- Replace static JSON with a real REST/GraphQL API using TanStack Query for caching, pagination, and loading states
+- Add sorting (by followers, engagement rate, etc.)
+- Add `@dnd-kit/core` for reordering the saved list via drag-and-drop
+- Export saved list as CSV
+- Add dark mode using Tailwind's `dark:` variant
+- Add influencer comparison view (side-by-side stat cards)
+- End-to-end tests with Playwright
+
+---
+
+## How to Run
 
 ```bash
+# Install dependencies
 npm install
+
+# Start dev server
 npm run dev
+
+# Production build
+npm run build
+
+# Preview production build locally
+npm run preview
 ```
 
-Open [http://localhost:5173](http://localhost:5173) to view the app.
+Requires **Node.js ≥ 18**.
 
-## What's Included
+---
 
-- **Search / Dashboard** — filter influencers by platform (Instagram, YouTube, TikTok) and search by username or full name
-- **Profile Details** — click a profile to view extended data loaded from individual JSON files
-- **Routing** — `react-router-dom` with `/` (search) and `/profile/:username` (details)
+## Deployment
 
-Sample data lives in:
+Deploy the `dist/` folder to any static host (Vercel, Netlify, Cloudflare Pages, GitHub Pages).
 
-- `src/assets/data/search/` — platform search results (10 profiles each)
-- `src/assets/data/profiles/` — detailed profile JSON per username
+For Vercel:
+```bash
+npx vercel --prod
+```
 
-## How to Submit
-
-1. **Download or clone** this starter project to your machine.
-2. **Create a new repository** on your own GitHub account. Do not fork the original assignment repo — push your work to a repo you own.
-3. Complete the tasks below and push your changes to that repository.
-4. **Share the public GitHub repository URL** with us as your submission.
-
-### Deadline (strict)
-
-- **Due:** **2 July 2026, 2:00 PM IST** (Indian Standard Time, UTC+5:30)
-- **Any git commits made after this deadline will disqualify your submission.** We will only consider the repository state as of the deadline; late commits will not be reviewed.
-- Make sure your final work is pushed **before** the cutoff.
-
-## AI Usage
-
-You may use any AI tools (Cursor, ChatGPT, Claude, GitHub Copilot, etc.). We are evaluating your final solution and engineering decisions.
-
-## Your Tasks
-
-Complete the following as part of your submission:
-
-1. **Find and fix all bugs and quality issues** — the codebase contains intentional bugs and quality issues. Identify and resolve them.
-
-2. **Completely redesign the UI/UX** — replace the basic layout with a polished, modern interface. Focus on usability, visual hierarchy, and delight.
-
-3. **Replace React Context with Zustand** — when you implement state management for the selected list, use [Zustand](https://github.com/pmndrs/zustand) instead of React Context.
-
-4. **Implement "Select profile & Add to List"** — the disabled "Add to List" button is a stub. Build the full feature:
-   - Select / add profiles to a persistent list
-   - View and manage the selected list
-   - Handle duplicates appropriately
-
-5. **Improve code quality and project structure** — refactor as needed, add proper types, and follow React best practices.
-
-6. **Optimize performance** — apply sensible optimizations where appropriate.
-
-7. **Use any libraries you need** — you are not limited to the current stack. Choose tools that help you deliver a great result (UI kits, state managers, testing libraries, etc.).
-
-## Scripts
-
-| Command        | Description              |
-| -------------- | ------------------------ |
-| `npm run dev`  | Start development server |
-| `npm run build`| Production build         |
-| `npm run lint` | Run ESLint               |
-
-## Submission Notes
-
-- Document any assumptions or trade-offs in your README
-- Ensure `npm run build` passes before submitting
-- Focus on demonstrating your judgment — not every possible feature needs to be built, but the core assignment items should be addressed thoughtfully
-- Double-check that your repo is public (or that we have access) and that the link is included in your submission
-- Please make meaningful commits throughout your work. We may review your commit history.
-- **Bonus:** Deploying the app (e.g. Vercel, Netlify, GitHub Pages) is optional but will be considered a plus — include the live URL in your submission if you do
-
-Good luck!
+Deployment link: _[Add your deployment URL here after deploying]_
